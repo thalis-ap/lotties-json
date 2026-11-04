@@ -10,6 +10,7 @@ This repository holds the public Lottie animations used by my Flutter app (Πε�
 *   **Active Files**: `top.json`, `bottom.json`, `secondary.json`
     *   These sit at the root of the repository.
     *   The mobile and web apps fetch these exact files.
+*   **General Files**: `general/` folder contains other lottie files ready to be used for other places in the app. This folder does not have to do with any automation described below.
 
 ## Automation Logic
 
