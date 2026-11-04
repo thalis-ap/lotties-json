@@ -1,0 +1,83 @@
+name: Auto-Update Lottie Files
+
+on:
+  schedule:
+    # Runs every Monday at 00:00 UTC
+    - cron: '0 0 * * 1'
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch: 
+
+permissions:
+  # Required to allow the workflow to commit changes back to the repository
+  contents: write
+
+
+jobs:
+  udpate-lotties:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine season
+        id: get_season
+        run: |
+          MONTH=$(date +%m)
+          if [ $MONTH -ge 3 ] && [ $MONTH -le 5 ]; then
+            echo "SEASON=spring" >> $GITHUB_OUTPUT
+          elif [ $MONTH -ge 6 ] && [ $MONTH -le 8 ]; then
+            echo "SEASON=summer" >> $GITHUB_OUTPUT
+          elif [ $MONTH -ge 9 ] && [ $MONTH -le 11 ]; then
+            echo "SEASON=fall" >> $GITHUB_OUTPUT
+          else
+            echo "SEASON=winter" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Pick and Copy Top and Bottom
+        id: pick_files
+        run: |
+          SEASON="${{ steps.get_season.outputs.SEASON }}"
+          
+          # Pick a random top file
+          TOP_FILE=$(find "$SEASON/top" -type f -name '*.json' | shuf -n 1)
+          if [ -z "$TOP_FILE" ]; then
+            echo "Error: No top files found for $SEASON"
+            exit 1
+          fi
+          
+          # Pick a random bottom file
+          BOTTOM_FILE=$(find "$SEASON/bottom" -type f -name '*.json' | shuf -n 1)
+          if [ -z "$BOTTOM_FILE" ]; then
+            echo "Error: No bottom files found for $SEASON"
+            exit 1
+          fi
+          
+          # Overwrite the active files at the root
+          cp "$TOP_FILE" top.json
+          cp "$BOTTOM_FILE" bottom.json
+          
+          # Save the chosen top file so the next step knows what NOT to pick
+          echo "CHOSEN_TOP=$TOP_FILE" >> $GITHUB_OUTPUT
+
+      - name: Pick and Copy Secondary
+        run: |
+          SEASON="${{ steps.get_season.outputs.SEASON }}"
+          CHOSEN_TOP="${{ steps.pick_files.outputs.CHOSEN_TOP }}"
+          
+          # Find all top files EXCEPT the one we already chose
+          OTHER_TOP_FILES=$(find "$SEASON/top" -type f -name '*.json' ! -path "$CHOSEN_TOP")
+          
+          if [ -n "$OTHER_TOP_FILES" ]; then
+            # We have another top file available
+            SECONDARY_FILE=$(echo "$OTHER_TOP_FILES" | shuf -n 1)
+          else
+            # Fallback: Only one top file existed, so pick from bottom
+            SECONDARY_FILE=$(find "$SEASON/bottom" -type f -name '*.json' | shuf -n 1)
+          fi
+          
+          cp "$SECONDARY_FILE" secondary.json
+
+      - name: Commit and Push Changes
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Auto-update lottie files for season"
