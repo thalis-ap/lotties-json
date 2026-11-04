@@ -44,6 +44,7 @@ jobs:
             echo "Error: No top files found for $SEASON"
             exit 1
           fi
+          echo "Selected top file: $TOP_FILE"
           
           # Pick a random bottom file
           BOTTOM_FILE=$(find "$SEASON/bottom" -type f -name '*.json' | shuf -n 1)
@@ -51,6 +52,8 @@ jobs:
             echo "Error: No bottom files found for $SEASON"
             exit 1
           fi
+          echo "Selected bottom file: $BOTTOM_FILE"
+
           
           # Overwrite the active files at the root
           cp "$TOP_FILE" top.json
@@ -70,9 +73,11 @@ jobs:
           if [ -n "$OTHER_TOP_FILES" ]; then
             # We have another top file available
             SECONDARY_FILE=$(echo "$OTHER_TOP_FILES" | shuf -n 1)
+            echo "Secondary picked from TOP folder: $SECONDARY_FILE"
           else
             # Fallback: Only one top file existed, so pick from bottom
             SECONDARY_FILE=$(find "$SEASON/bottom" -type f -name '*.json' | shuf -n 1)
+            echo "Fallback triggered! Secondary picked from BOTTOM folder: $SECONDARY_FILE"
           fi
           
           cp "$SECONDARY_FILE" secondary.json
